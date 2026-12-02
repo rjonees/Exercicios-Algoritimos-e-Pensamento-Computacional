@@ -1,0 +1,157 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+#define N 12
+#define TAM_NOME 60
+
+typedef struct {
+    char nome[TAM_NOME];
+    float preco;
+} Produto;
+
+int comparaNomes(const char *a, const char *b) {
+    while (*a && *b) {
+        int ca = tolower((unsigned char)*a);
+        int cb = tolower((unsigned char)*b);
+        if (ca != cb) return ca - cb;
+        a++;
+        b++;
+    }
+    return tolower((unsigned char)*a) - tolower((unsigned char)*b);
+}
+
+void limpaBuffer(void) {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+int main(void) {
+    int numeros[N];
+    int distintos[N], contagem[N], qtdDistintos = 0;
+    int pares[N], qtdPares = 0;
+    Produto *produtos = NULL;
+    int qtdProdutos = 0;
+    int i, j;
+
+    /* Leitura dos 12 números */
+    printf("Digite %d numeros inteiros:\n", N);
+    for (i = 0; i < N; i++) {
+        printf("Numero %d: ", i + 1);
+        while (scanf("%d", &numeros[i]) != 1) {
+            printf("Entrada invalida. Tente novamente: ");
+            limpaBuffer();
+        }
+    }
+    limpaBuffer();
+
+    for (i = 0; i < N; i++) {
+        int achou = 0;
+        for (j = 0; j < qtdDistintos; j++) {
+            if (distintos[j] == numeros[i]) {
+                contagem[j]++;
+                achou = 1;
+                break;
+            }
+        }
+        if (!achou) {
+            distintos[qtdDistintos] = numeros[i];
+            contagem[qtdDistintos] = 1;
+            qtdDistintos++;
+        }
+    }
+
+    for (i = 0; i < qtdDistintos; i++) {
+        if (contagem[i] % 2 == 0) {
+            pares[qtdPares++] = distintos[i];
+        }
+    }
+
+    for (i = 0; i < qtdPares - 1; i++) {
+        for (j = 0; j < qtdPares - 1 - i; j++) {
+            if (pares[j] < pares[j + 1]) {
+                int t = pares[j];
+                pares[j] = pares[j + 1];
+                pares[j + 1] = t;
+            }
+        }
+    }
+
+    for (i = 0; i < qtdDistintos; i++) {
+        if (contagem[i] % 2 != 0) {
+            int qtd = distintos[i];
+            if (qtd <= 0) {
+                printf("\nNumero %d (ocorrencia impar) ignorado: quantidade de produtos deve ser positiva.\n",
+                       qtd);
+                continue;
+            }
+            printf("\nO numero %d aparece %d vez(es) (impar): cadastre %d produto(s).\n",
+                   distintos[i], contagem[i], qtd);
+            for (j = 0; j < qtd; j++) {
+                Produto *tmp = realloc(produtos, (qtdProdutos + 1) * sizeof(Produto));
+                if (tmp == NULL) {
+                    printf("Erro de memoria.\n");
+                    free(produtos);
+                    return 1;
+                }
+                produtos = tmp;
+
+                printf("Produto %d/%d - Nome: ", j + 1, qtd);
+                fgets(produtos[qtdProdutos].nome, TAM_NOME, stdin);
+                produtos[qtdProdutos].nome[strcspn(produtos[qtdProdutos].nome, "\n")] = '\0';
+
+                printf("Produto %d/%d - Preco unitario: ", j + 1, qtd);
+                while (scanf("%f", &produtos[qtdProdutos].preco) != 1 ||
+                       produtos[qtdProdutos].preco < 0) {
+                    printf("Preco invalido. Tente novamente: ");
+                    limpaBuffer();
+                }
+                limpaBuffer();
+                qtdProdutos++;
+            }
+        }
+    }
+
+    for (i = 0; i < qtdProdutos - 1; i++) {
+        for (j = 0; j < qtdProdutos - 1 - i; j++) {
+            if (comparaNomes(produtos[j].nome, produtos[j + 1].nome) > 0) {
+                Produto t = produtos[j];
+                produtos[j] = produtos[j + 1];
+                produtos[j + 1] = t;
+            }
+        }
+    }
+
+
+    printf("\n========== RESULTADOS ==========\n");
+
+    printf("\n1) Numeros informados:\n");
+    for (i = 0; i < N; i++) printf("%d ", numeros[i]);
+    printf("\n");
+
+    printf("\n2) Numeros distintos e quantidade de ocorrencias:\n");
+    for (i = 0; i < qtdDistintos; i++) {
+        printf("Numero %d: %d vez(es)\n", distintos[i], contagem[i]);
+    }
+
+    printf("\n3) Produtos cadastrados (ordem alfabetica):\n");
+    if (qtdProdutos == 0) {
+        printf("Nenhum produto cadastrado.\n");
+    } else {
+        for (i = 0; i < qtdProdutos; i++) {
+            printf("%-30s R$ %.2f\n", produtos[i].nome, produtos[i].preco);
+        }
+    }
+
+    printf("\n4) Numeros com ocorrencia par (ordem decrescente):\n");
+    if (qtdPares == 0) {
+        printf("Nenhum.\n");
+    } else {
+        for (i = 0; i < qtdPares; i++) printf("%d ", pares[i]);
+        printf("\n");
+    }
+
+    free(produtos);
+    return 0;
+}
