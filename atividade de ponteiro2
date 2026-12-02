@@ -1,0 +1,101 @@
+#include <stdio.h>
+#include <string.h>
+
+#define N 15
+#define TAM_NOME 50
+
+int ehPrimo(int n) {
+    int i;
+    if (n < 2) return 0;
+    for (i = 2; i * i <= n; i++) {
+        if (n % i == 0) return 0;
+    }
+    return 1;
+}
+
+void limpaBuffer(void) {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+int main(void) {
+    int numeros[N];
+    int distintos[N], contagem[N], primeiraPos[N], qtdDistintos = 0;
+    char animais[N][TAM_NOME];
+    int totalAnimais = 0;
+    int i, j;
+
+    printf("Digite %d numeros inteiros:\n", N);
+    for (i = 0; i < N; i++) {
+        printf("Numero %d: ", i + 1);
+        while (scanf("%d", &numeros[i]) != 1) {
+            printf("Entrada invalida. Tente novamente: ");
+            limpaBuffer();
+        }
+    }
+    limpaBuffer();
+
+    for (i = 0; i < N; i++) {
+        int achou = 0;
+        for (j = 0; j < qtdDistintos; j++) {
+            if (distintos[j] == numeros[i]) {
+                contagem[j]++;
+                achou = 1;
+                break;
+            }
+        }
+        if (!achou) {
+            distintos[qtdDistintos] = numeros[i];
+            contagem[qtdDistintos] = 1;
+            primeiraPos[qtdDistintos] = i + 1;
+            qtdDistintos++;
+        }
+    }
+
+    printf("\nNumeros que aparecem mais de uma vez:\n");
+    for (i = 0; i < qtdDistintos; i++) {
+        if (contagem[i] > 1) {
+            printf("Numero %d: %d ocorrencias (%s)\n", distintos[i], contagem[i],
+                   contagem[i] % 2 == 0 ? "par" : "impar");
+        }
+    }
+
+    for (i = 0; i < qtdDistintos; i++) {
+        if (contagem[i] > 1 && contagem[i] % 2 != 0 && ehPrimo(distintos[i])) {
+            totalAnimais += contagem[i];
+        }
+    }
+
+    if (totalAnimais > 0) {
+        printf("\nSoma das ocorrencias dos primos com quantidade impar: %d\n", totalAnimais);
+        printf("Cadastre %d nome(s) de animais:\n", totalAnimais);
+        for (i = 0; i < totalAnimais; i++) {
+            printf("Animal %d: ", i + 1);
+            fgets(animais[i], TAM_NOME, stdin);
+            animais[i][strcspn(animais[i], "\n")] = '\0';
+        }
+    } else {
+        printf("\nNenhum primo com quantidade impar de ocorrencias; nenhum animal cadastrado.\n");
+    }
+
+    printf("\nAnimais correspondentes (numeros com ocorrencias pares):\n");
+    {
+        int contador = 0;
+        for (i = 0; i < qtdDistintos; i++) {
+            if (contagem[i] % 2 == 0) {
+                contador++;
+                printf("%d. ", contador);
+                if (primeiraPos[i] <= totalAnimais) {
+                    printf("%s (numero %d, posicao %d)\n", animais[primeiraPos[i] - 1],
+                           distintos[i], primeiraPos[i]);
+                } else {
+                    printf("Nao existe correspondencia (numero %d, posicao %d)\n",
+                           distintos[i], primeiraPos[i]);
+                }
+            }
+        }
+        if (contador == 0) printf("Nenhum numero com quantidade par de ocorrencias.\n");
+    }
+
+    return 0;
+}
