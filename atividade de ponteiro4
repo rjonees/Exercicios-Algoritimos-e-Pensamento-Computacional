@@ -1,0 +1,154 @@
+#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+#define N 4
+#define TAM_NOME 50
+#define MAX_VALORES 50
+#define MAX_IDADE 20         
+#define MAX_TENTATIVAS 10   
+
+typedef unsigned long long ull;
+
+ull fatorial(int n) {
+    ull r = 1;
+    int i;
+    for (i = 2; i <= n; i++) r *= i;
+    return r;
+}
+
+ull potencia(ull base, int expoente) {
+    ull r = 1;
+    int i;
+    for (i = 0; i < expoente; i++) r *= base;
+    return r;
+}
+
+double mediaPonderada(const double v[], int qtd) {
+    double soma = 0, pesos = 0;
+    int i;
+    for (i = 0; i < qtd; i++) {
+        soma += v[i] * (i + 1);
+        pesos += (i + 1);
+    }
+    return soma / pesos;
+}
+
+int comparaNomes(const char *a, const char *b) {
+    while (*a && *b) {
+        int ca = tolower((unsigned char)*a), cb = tolower((unsigned char)*b);
+        if (ca != cb) return ca - cb;
+        a++;
+        b++;
+    }
+    return tolower((unsigned char)*a) - tolower((unsigned char)*b);
+}
+
+void limpaBuffer(void) {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+int temDuplicado(const ull ids[], int i) {
+    int j;
+    for (j = 0; j < N; j++) {
+        if (j != i && ids[j] == ids[i]) return 1;
+    }
+    return 0;
+}
+
+int main(void) {
+    char nomes[N][TAM_NOME];
+    int idades[N];
+    ull ids[N];
+    double valores[N][MAX_VALORES];
+    double medias[N];
+    int qtd, i, j, tentativa;
+
+    for (i = 0; i < N; i++) {
+        printf("Participante %d - Nome: ", i + 1);
+        fgets(nomes[i], TAM_NOME, stdin);
+        nomes[i][strcspn(nomes[i], "\n")] = '\0';
+
+        printf("Participante %d - Idade (1 a %d): ", i + 1, MAX_IDADE);
+        while (scanf("%d", &idades[i]) != 1 || idades[i] < 1 || idades[i] > MAX_IDADE) {
+            printf("Idade invalida. Digite entre 1 e %d: ", MAX_IDADE);
+            limpaBuffer();
+        }
+        limpaBuffer();
+    }
+
+    printf("\nQuantidade de valores por participante (1 a %d): ", MAX_VALORES);
+    while (scanf("%d", &qtd) != 1 || qtd < 1 || qtd > MAX_VALORES) {
+        printf("Quantidade invalida. Digite entre 1 e %d: ", MAX_VALORES);
+        limpaBuffer();
+    }
+    limpaBuffer();
+
+    for (i = 0; i < N; i++) {
+        for (j = 0; j < qtd; j++) {
+            printf("Valor %d de %s: ", j + 1, nomes[i]);
+            while (scanf("%lf", &valores[i][j]) != 1) {
+                printf("Valor invalido. Tente novamente: ");
+                limpaBuffer();
+            }
+        }
+        limpaBuffer();
+    }
+
+    for (i = 0; i < N; i++) ids[i] = fatorial(idades[i]) / 2;
+
+    for (tentativa = 1; tentativa <= MAX_TENTATIVAS; tentativa++) {
+        int houveDuplicado = 0;
+        ull novos[N];
+        for (i = 0; i < N; i++) {
+            if (temDuplicado(ids, i)) {
+                houveDuplicado = 1;
+                novos[i] = potencia(fatorial(idades[i] / 2), qtd + tentativa - 1);
+            } else {
+                novos[i] = ids[i];
+            }
+        }
+        if (!houveDuplicado) break;
+        memcpy(ids, novos, sizeof(ids));
+    }
+
+       entao os que ainda repetem recebem o proximo ID livre (+1). */
+    for (i = 0; i < N; i++) {
+        while (temDuplicado(ids, i)) {
+            int k, ordem = 0;
+            for (k = 0; k < i; k++) if (ids[k] == ids[i]) ordem = 1;
+            if (!ordem) break;           /* o primeiro da repeticao mantem o ID */
+            ids[i]++;
+        }
+    }
+
+    for (i = 0; i < N - 1; i++) {
+        for (j = 0; j < N - 1 - i; j++) {
+            if (comparaNomes(nomes[j], nomes[j + 1]) > 0) {
+                char tn[TAM_NOME];
+                int ti, k;
+                ull tid;
+                strcpy(tn, nomes[j]); strcpy(nomes[j], nomes[j + 1]); strcpy(nomes[j + 1], tn);
+                ti = idades[j]; idades[j] = idades[j + 1]; idades[j + 1] = ti;
+                tid = ids[j]; ids[j] = ids[j + 1]; ids[j + 1] = tid;
+                for (k = 0; k < qtd; k++) {
+                    double tv = valores[j][k];
+                    valores[j][k] = valores[j + 1][k];
+                    valores[j + 1][k] = tv;
+                }
+            }
+        }
+    }
+
+    /* 4. Medias ponderadas */
+    for (i = 0; i < N; i++) medias[i] = mediaPonderada(valores[i], qtd);
+
+    printf("\n===== PARTICIPANTES (ordem alfabetica) =====\n");
+    for (i = 0; i < N; i++) {
+        printf("\nNome: %s\nIdade: %d\nID: %llu\nValores:", nomes[i], idades[i], ids[i]);
+        for (j = 0; j < qtd; j++) printf(" %.2f", valores[i][j]);
+        printf("\nMedia ponderada: %.2f\n", medias[i]);
+    }
+    return 0;
+}
